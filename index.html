@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relay — Lead Operations</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relay — Lead Operations</title><link rel="stylesheet" href="style.css?v=2"><script type="module" src="app.js?v=2"></script></head>
 <body>
 <aside class="nav"><a class="brand" href="./"><b>↗</b> relay<span>.</span></a><p class="workspace">STUDIO WORKSPACE</p><nav aria-label="Queue filters"><button data-filter="all">▤ <span>All leads</span><i id="nav-count"></i></button><button data-filter="New">◇ <span>New</span></button><button data-filter="In review">◷ <span>In review</span></button><button data-filter="Approved">✓ <span>Approved</span></button></nav><div class="nav-foot"><span class="dot"></span><span id="mode">Demo workspace</span></div></aside>
 <main><header><div><p class="eyebrow">LEAD OPERATIONS</p><h1>Inbox</h1><p class="subtitle">Review incoming requests and prepare the next reply.</p></div><button id="new" class="primary">＋ Add lead</button></header>
@@ -9,3 +9,4 @@
 <p id="notice" role="status"></p></main>
 <dialog id="dialog"><form id="intake"><h2>Add a lead</h2><label>Name<input name="name" required maxlength="80"></label><label>Email<input name="email" type="email" maxlength="160"></label><label>Message<textarea name="message" rows="5" required maxlength="5000"></textarea></label><div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Add to queue</button></div></form></dialog>
 </body></html>
+
