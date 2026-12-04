@@ -3,6 +3,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFile} from 'node:fs/promises';
 import {createLead, revise, seed} from './core.mjs';
 
+import {previewAgent,runModel,recordAgentResult} from './agent.mjs';
+
 const db = new DatabaseSync(process.env.RELAY_DB || 'relay.sqlite');
 db.exec('CREATE TABLE IF NOT EXISTS leads (id TEXT PRIMARY KEY, payload TEXT NOT NULL, received_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS telegram_updates (id INTEGER PRIMARY KEY);');
 const all = db.prepare('SELECT payload FROM leads ORDER BY received_at DESC, rowid DESC');
@@ -17,7 +19,7 @@ function insert(lead) {
 }
 if (process.env.RELAY_SEED === '1' && !all.get()) seed().reverse().forEach(insert);
 
-const files = {'/':'index.html','/index.html':'index.html','/style.css':'style.css','/app.js':'app.js','/core.mjs':'core.mjs'};
+const files = {'/':'index.html','/index.html':'index.html','/style.css':'style.css','/app.js':'app.js','/core.mjs':'core.mjs','/agent.mjs':'agent.mjs'};
 const formats = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'};
 const send = (res,status,value) => {
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -48,6 +50,22 @@ const server = createServer(async (req,res) => {
       const data = await readJson(req);
       if (path === '/api/leads') {
         return send(res,201,insert(createLead({name:data.name,email:data.email,message:data.message})));
+      }
+      const agentMatch = path.match(/^\/api\/leads\/([0-9a-f-]{36})\/analyze$/);
+      if (agentMatch) {
+        const row = find.get(agentMatch[1]);
+        if (!row) return send(res,404,{error:'Lead not found.'});
+        const lead = JSON.parse(row.payload);
+        if (lead.status === 'Approved') return send(res,409,{error:'Reopen the lead before analyzing it.'});
+        const model = process.env.RELAY_OLLAMA_MODEL;
+        let result;
+        try { result = model ? await runModel(lead,model) : previewAgent(lead); }
+        catch { return send(res,502,{error:'Model analysis failed. Check the local model service and try again.'}); }
+        const current = find.get(lead.id);
+        if (current?.payload !== row.payload) return send(res,409,{error:'The lead changed during analysis. Refresh and retry.'});
+        const updated = recordAgentResult(lead,result,model ? 'model' : 'preview');
+        update.run(JSON.stringify(updated),lead.id);
+        return send(res,200,updated);
       }
       const match = path.match(/^\/api\/leads\/([0-9a-f-]{36})$/);
       if (match) {
@@ -108,3 +126,4 @@ server.listen(port,host,() => {
   console.log('Relay workspace http://' + host + ':' + port);
   if (process.env.RELAY_TELEGRAM_TOKEN) void telegram(process.env.RELAY_TELEGRAM_TOKEN);
 });
+

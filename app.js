@@ -1,4 +1,5 @@
 import {createLead, revise, seed} from './core.mjs';
+import {previewAgent,recordAgentResult} from './agent.mjs';
 const get = id => document.getElementById(id);
 const storageKey = 'relay-workspace-v1';
 let leads = [], selected, filter = 'all', online = false;
@@ -84,6 +85,32 @@ function renderDetail(item) {
   structured.append(fields);
   body.append(original,structured);
 
+  const agentPanel = node('section',undefined,'agent-panel');
+  const agentHeading = node('h3','Agent workspace');
+  const mode = item.agent?.mode === 'model' ? 'Local model' : item.agent ? 'Rules preview' : 'Ready to analyze';
+  const descriptor = node('p',item.agent ? item.agent.summary :
+    'Extract project details and prepare a reply for review.');
+  const agentActions = node('div',undefined,'actions');
+  if (item.status !== 'Approved') agentActions.append(button(online ? 'Analyze request' : 'Run agent preview',async event => {
+    const trigger = event.currentTarget;
+    if (input.value !== item.draft) {
+      notice('Save your current edits before running analysis.');
+      return;
+    }
+    const controls = [trigger,input,...actions.querySelectorAll('button')];
+    controls.forEach(control => control.disabled = true);
+    notice('Analyzing request…');
+    try {
+      const updated = online ? await request('leads/' + item.id + '/analyze',{}) :
+        recordAgentResult(item,previewAgent(item),'preview');
+      leads = leads.map(lead => lead.id === updated.id ? updated : lead);
+      if (!online) persist();
+      render();
+      notice(updated.agent.mode === 'model' ? 'Model analysis ready for review.' : 'Rules preview ready for review.');
+    } catch (error) { notice(error.message); }
+    finally { controls.forEach(control => control.disabled = false); }
+  },true));
+  agentPanel.append(agentHeading,node('small',mode),descriptor,agentActions);
   const draft = node('section',undefined,'draft');
   const headline = node('h3','Reply draft');
   headline.id = 'draft-label';
@@ -118,7 +145,7 @@ function renderDetail(item) {
     list.append(node('li',entry.label + ' · ' + new Date(entry.at).toLocaleString()));
   }
   history.append(node('h3','Activity'),list);
-  panel.append(top,body,draft,history);
+  panel.append(top,body,agentPanel,draft,history);
 }
 
 async function initialize() {
@@ -158,3 +185,4 @@ get('intake').onsubmit = async event => {
   finally { submit.disabled = false; }
 };
 await initialize();
+

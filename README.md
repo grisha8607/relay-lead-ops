@@ -22,3 +22,9 @@ Set RELAY_TELEGRAM_TOKEN in the server process environment to receive private bo
 ## Portfolio demo
 
 The static demo uses sample leads and stores changes in the current browser. Extraction and drafts use deterministic rules. No model or account is required. Telegram delivery requires a bot token and the local server. Approving a draft enables copying it; replies are never sent automatically.
+
+## Agent workspace
+
+The browser demo includes a rules-based agent preview. It shows extraction, a summary, and a draft entering human review, without live model inference.
+
+The local server supports real inference through Ollama on port 11434. Install and start Ollama, download a compatible local model, set RELAY_OLLAMA_MODEL to its installed name, then restart the Node server. Select a lead and click Analyze request. The server validates structured model output before saving it, and preserves the previous result if inference fails. The model cannot execute customer instructions or send replies through the application.
