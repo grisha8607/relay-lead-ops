@@ -1,5 +1,9 @@
 # RELAY — Lead Operations
 
+[Open the live demo](https://grisha8607.github.io/relay-lead-ops/)
+
+![Lead queue and draft review panel](preview.jpg)
+
 RELAY organizes incoming project requests, extracts key details, and gives a reviewer a place to prepare and approve a reply.
 
 - Search and filter the lead queue.
